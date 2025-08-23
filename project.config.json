@@ -51,5 +51,6 @@
     "ignore": [],
     "include": []
   },
+  "cloudfunctionRoot": "cloudfunctions/",
   "appid": "wx9e613754e1dbd216"
 }

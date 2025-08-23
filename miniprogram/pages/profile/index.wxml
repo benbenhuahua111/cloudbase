@@ -12,6 +12,7 @@
         theme="primary" 
         icon="logo-wechat" 
         size="large" 
+        loading="{{loading}}"
         bind:tap="handleLogin">
         微信一键登录
       </t-button>
@@ -22,13 +23,26 @@
   <block wx:else>
     <!-- User profile header -->
     <view class="profile-header">
-      <t-avatar 
-        class="profile-avatar" 
-        image="{{userInfo.avatarUrl}}" 
-        size="large" />
+      <view class="avatar-container">
+        <t-avatar 
+          class="profile-avatar" 
+          image="{{userInfo.avatarUrl}}" 
+          size="large" />
+        <view class="edit-avatar-btn" bind:tap="handleEditProfile">
+          <t-icon name="edit" size="16rpx" color="#fff" />
+        </view>
+      </view>
       <view class="profile-info">
         <view class="profile-name">{{userInfo.nickName}}</view>
-        <view class="profile-id">ID: {{userInfo.userId}}</view>
+        <view class="profile-id">生成图片: {{userInfo.imageCount || 0}} 张</view>
+      </view>
+      <view class="profile-actions">
+        <t-button 
+          theme="light" 
+          size="small" 
+          bind:tap="handleLogout">
+          退出登录
+        </t-button>
       </view>
     </view>
 
