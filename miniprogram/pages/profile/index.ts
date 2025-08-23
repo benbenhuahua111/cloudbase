@@ -1,10 +1,16 @@
 // Profile page controller
 import UserService from '../../utils/userService';
+import PublishService from '../../utils/publishService';
 
 interface UserImage {
-  id: number;
-  imageUrl: string;
+  _id: string;
+  cloudImageUrl: string;
   promptText: string;
+  actualPrompt?: string;
+  publishTime: string;
+  viewCount: number;
+  likeCount: number;
+  size: string;
 }
 
 interface UserInfo {
@@ -27,7 +33,10 @@ Page({
       userId: ''
     } as UserInfo,
     userImages: [] as UserImage[],
-    loading: false
+    loading: false,
+    imagesLoading: false,
+    hasMoreImages: true,
+    currentPage: 1
   },
 
   onLoad() {
@@ -266,33 +275,123 @@ Page({
     });
   },
 
-  getUserImages() {
-    // In a real app, this would fetch the user's images from an API
-    // For this prototype, we'll use mock data
-    setTimeout(() => {
-      // Mock image data
-      const mockUserImages: UserImage[] = [
-        {
-          id: 1,
-          imageUrl: 'https://picsum.photos/id/243/600/600',
-          promptText: '魔法森林，神秘光芒，梦幻色彩，童话风格'
-        },
-        {
-          id: 2,
-          imageUrl: 'https://picsum.photos/id/244/600/600',
-          promptText: '海边日落，沙滩，椰子树，橙红色天空'
-        },
-        {
-          id: 3,
-          imageUrl: 'https://picsum.photos/id/247/600/600',
-          promptText: '猫咪探险家，宇宙背景，太空服，动漫风格'
-        }
-      ];
+  // 获取用户发布的作品
+  async getUserImages(loadMore: boolean = false) {
+    if (this.data.imagesLoading) return;
 
-      this.setData({
-        userImages: mockUserImages
+    this.setData({ imagesLoading: true });
+
+    try {
+      const publishService = PublishService.getInstance();
+      const page = loadMore ? this.data.currentPage + 1 : 1;
+      const limit = 10;
+
+      const result = await publishService.getUserPublishedWorks(page, limit);
+
+      if (result.success && result.data) {
+        const newImages = result.data.works;
+        
+        this.setData({
+          userImages: loadMore ? [...this.data.userImages, ...newImages] : newImages,
+          hasMoreImages: result.data.hasMore,
+          currentPage: page
+        });
+      } else {
+        if (!loadMore) {
+          // 首次加载失败，显示空状态
+          this.setData({
+            userImages: [],
+            hasMoreImages: false,
+            currentPage: 1
+          });
+        }
+        console.error('获取用户作品失败:', result.message);
+      }
+    } catch (error) {
+      console.error('获取用户作品失败:', error);
+      if (!loadMore) {
+        this.setData({
+          userImages: [],
+          hasMoreImages: false,
+          currentPage: 1
+        });
+      }
+    } finally {
+      this.setData({ imagesLoading: false });
+    }
+  },
+
+  // 加载更多作品
+  onLoadMore() {
+    if (this.data.hasMoreImages && !this.data.imagesLoading) {
+      this.getUserImages(true);
+    }
+  },
+
+  // 预览作品图片
+  previewImage(e: any) {
+    const imageId = e.currentTarget.dataset.id;
+    const image = this.data.userImages.find(img => img._id === imageId);
+    
+    if (image) {
+      const publishService = PublishService.getInstance();
+      publishService.previewCloudImage(image.cloudImageUrl);
+    }
+  },
+
+  // 删除作品
+  deleteImage(e: any) {
+    const imageId = e.currentTarget.dataset.id;
+    const image = this.data.userImages.find(img => img._id === imageId);
+    
+    if (!image) return;
+
+    wx.showModal({
+      title: '删除作品',
+      content: '确定要删除这张作品吗？删除后无法恢复。',
+      confirmText: '删除',
+      confirmColor: '#e34d59',
+      success: async (res) => {
+        if (res.confirm) {
+          await this.performDeleteImage(imageId);
+        }
+      }
+    });
+  },
+
+  // 执行删除操作
+  async performDeleteImage(imageId: string) {
+    try {
+      const publishService = PublishService.getInstance();
+      const result = await publishService.deletePublishedWork(imageId);
+
+      if (result.success) {
+        // 从列表中移除
+        const updatedImages = this.data.userImages.filter(img => img._id !== imageId);
+        this.setData({
+          userImages: updatedImages
+        });
+      } else {
+        throw new Error(result.message || '删除失败');
+      }
+    } catch (error) {
+      console.error('删除作品失败:', error);
+      wx.showToast({
+        title: (error as Error).message || '删除失败',
+        icon: 'error'
       });
-    }, 500);
+    }
+  },
+
+  // 保存作品到本地
+  async saveImageToLocal(e: any) {
+    const imageId = e.currentTarget.dataset.id;
+    const image = this.data.userImages.find(img => img._id === imageId);
+    
+    if (image) {
+      const publishService = PublishService.getInstance();
+      await publishService.saveCloudImageToLocal(image.cloudImageUrl);
+    }
   },
 
   navigateToCreate() {

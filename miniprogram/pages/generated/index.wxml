@@ -75,7 +75,7 @@
     <view class="action-buttons">
       <t-button 
         theme="light" 
-        size="large" 
+        size="medium" 
         t-class="action-button" 
         bind:tap="handleRetry">
         返回创作
@@ -83,7 +83,7 @@
       
       <t-button 
         theme="default" 
-        size="large" 
+        size="medium" 
         t-class="action-button" 
         loading="{{isRegenerating}}"
         disabled="{{!taskId}}"
@@ -92,8 +92,18 @@
       </t-button>
       
       <t-button 
+        theme="success" 
+        size="medium" 
+        t-class="action-button publish-button" 
+        loading="{{isPublishing}}"
+        disabled="{{!generatedImage || isPublishing}}"
+        bind:tap="handlePublish">
+        {{isPublishing ? '发布中...' : '发布作品'}}
+      </t-button>
+      
+      <t-button 
         theme="primary" 
-        size="large" 
+        size="medium" 
         t-class="action-button" 
         disabled="{{!generatedImage}}"
         bind:tap="saveImage">

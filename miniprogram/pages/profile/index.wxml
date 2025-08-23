@@ -49,26 +49,66 @@
     <!-- Personal gallery section -->
     <view class="section-header">
       <text class="section-icon">🖼️</text>
-      <text class="section-title">个人画廊</text>
+      <text class="section-title">我的作品集</text>
+      <text class="section-count" wx:if="{{userImages.length > 0}}">({{userImages.length}})</text>
+    </view>
+
+    <!-- Loading state -->
+    <view class="loading-container" wx:if="{{imagesLoading && userImages.length === 0}}">
+      <t-loading theme="circular" size="60rpx" />
+      <text class="loading-text">加载中...</text>
     </view>
 
     <!-- Gallery grid or empty state -->
-    <block wx:if="{{userImages.length > 0}}">
+    <block wx:elif="{{userImages.length > 0}}">
       <view class="image-grid">
-        <block wx:for="{{userImages}}" wx:key="id">
+        <block wx:for="{{userImages}}" wx:key="_id">
           <view class="image-card">
-            <view class="image-container">
-              <image src="{{item.imageUrl}}" mode="aspectFill" lazy-load="true" />
+            <view class="image-container" data-id="{{item._id}}" bind:tap="previewImage">
+              <!-- 这里需要用临时链接显示图片，所以我们先显示加载状态 -->
+              <image src="{{item.cloudImageUrl}}" mode="aspectFill" lazy-load="true" />
+              <view class="image-overlay">
+                <view class="image-actions">
+                  <view class="action-btn save-btn" data-id="{{item._id}}" bind:tap="saveImageToLocal" catchtap>
+                    <t-icon name="download" size="32rpx" color="#fff" />
+                  </view>
+                  <view class="action-btn delete-btn" data-id="{{item._id}}" bind:tap="deleteImage" catchtap>
+                    <t-icon name="delete" size="32rpx" color="#fff" />
+                  </view>
+                </view>
+              </view>
             </view>
-            <view class="image-prompt">{{item.promptText}}</view>
+            <view class="image-info">
+              <view class="image-prompt">{{item.promptText}}</view>
+              <view class="image-meta">
+                <text class="meta-item">{{item.size}}</text>
+                <text class="meta-divider">·</text>
+                <text class="meta-item">{{item.publishTime}}</text>
+              </view>
+              <view class="image-stats" wx:if="{{item.viewCount || item.likeCount}}">
+                <text class="stat-item">👁 {{item.viewCount || 0}}</text>
+                <text class="stat-item">❤️ {{item.likeCount || 0}}</text>
+              </view>
+            </view>
           </view>
         </block>
+      </view>
+      
+      <!-- Load more button -->
+      <view class="load-more-container" wx:if="{{hasMoreImages}}">
+        <t-button 
+          theme="light" 
+          size="medium" 
+          loading="{{imagesLoading}}"
+          bind:tap="onLoadMore">
+          {{imagesLoading ? '加载中...' : '加载更多'}}
+        </t-button>
       </view>
     </block>
     <block wx:else>
       <t-empty 
         icon="info-circle" 
-        description="您还没有创作任何图片" />
+        description="您还没有发布任何作品" />
       <view class="empty-actions">
         <t-button 
           theme="primary" 

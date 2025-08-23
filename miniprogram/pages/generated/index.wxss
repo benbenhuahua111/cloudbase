@@ -134,16 +134,16 @@
 }
 
 .action-buttons {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   width: 100%;
   gap: 16rpx;
   margin-bottom: 24rpx;
-  flex-wrap: wrap;
 }
 
 .action-button {
-  flex: 1 !important;
-  min-width: 200rpx;
+  width: 100% !important;
+  min-width: unset !important;
 }
 
 .retry-button {
@@ -153,7 +153,8 @@
 }
 
 .publish-button {
-  background-color: #0052d9 !important;
+  background-color: #00a870 !important;
+  border-color: #00a870 !important;
 }
 
 .tip-text {

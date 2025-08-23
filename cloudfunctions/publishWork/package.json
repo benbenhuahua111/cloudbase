@@ -1,0 +1,15 @@
+{
+  "name": "publishWork",
+  "version": "1.0.0",
+  "description": "云函数 - 发布作品功能",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3",
+    "node-fetch": "^2.6.1"
+  }
+}

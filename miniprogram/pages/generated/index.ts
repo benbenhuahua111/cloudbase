@@ -1,10 +1,14 @@
 // Generated image page controller
 import Text2ImageService from '../../utils/text2imageService';
+import PublishService from '../../utils/publishService';
+import UserService from '../../utils/userService';
 
 Page({
   data: {
     isLoading: true,
     isRegenerating: false,
+    isPublishing: false,
+    isLoggedIn: false,
     taskId: '',
     taskStatus: '',
     promptText: '',
@@ -15,17 +19,22 @@ Page({
     submitTime: '',
     endTime: '',
     statusMessage: '',
+    selectedSize: '1024*1024',
     pollTimer: null as any
   },
 
   onLoad(options: any) {
     console.log('页面参数:', options);
     
+    // 检查登录状态
+    this.checkLoginStatus();
+    
     // 获取参数
     if (options.taskId) {
       this.setData({
         taskId: options.taskId,
-        promptText: options.prompt ? decodeURIComponent(options.prompt) : ''
+        promptText: options.prompt ? decodeURIComponent(options.prompt) : '',
+        selectedSize: options.size ? decodeURIComponent(options.size) : '1024*1024'
       });
       
       // 如果有imageUrl参数，说明已经生成完成
@@ -239,5 +248,101 @@ Page({
     });
     
     await this.startPollingTask();
+  },
+
+  // 检查登录状态
+  checkLoginStatus() {
+    const userService = UserService.getInstance();
+    const isLoggedIn = userService.isLoggedIn();
+    this.setData({
+      isLoggedIn: isLoggedIn
+    });
+  },
+
+  // 发布作品
+  async handlePublish() {
+    if (!this.data.isLoggedIn) {
+      wx.showModal({
+        title: '需要登录',
+        content: '发布作品需要先登录，是否前往登录？',
+        confirmText: '去登录',
+        success: (res) => {
+          if (res.confirm) {
+            wx.switchTab({
+              url: '/pages/profile/index'
+            });
+          }
+        }
+      });
+      return;
+    }
+
+    if (!this.data.generatedImage) {
+      wx.showToast({
+        title: '没有可发布的图片',
+        icon: 'none'
+      });
+      return;
+    }
+
+    // 确认发布
+    wx.showModal({
+      title: '发布作品',
+      content: '确定要将这张图片发布到作品集吗？',
+      confirmText: '发布',
+      success: async (res) => {
+        if (res.confirm) {
+          await this.publishWork();
+        }
+      }
+    });
+  },
+
+  // 执行发布操作
+  async publishWork() {
+    if (this.data.isPublishing) return;
+
+    this.setData({
+      isPublishing: true
+    });
+
+    try {
+      const publishService = PublishService.getInstance();
+      const result = await publishService.publishWork({
+        imageUrl: this.data.generatedImage,
+        promptText: this.data.promptText,
+        actualPrompt: this.data.actualPrompt || this.data.promptText,
+        size: this.data.selectedSize,
+        taskId: this.data.taskId
+      });
+
+      if (result.success) {
+        wx.showModal({
+          title: '发布成功',
+          content: '作品已成功发布到您的作品集！',
+          showCancel: false,
+          confirmText: '查看作品集',
+          success: (res) => {
+            if (res.confirm) {
+              wx.switchTab({
+                url: '/pages/profile/index'
+              });
+            }
+          }
+        });
+      } else {
+        throw new Error(result.message || '发布失败');
+      }
+    } catch (error) {
+      console.error('发布作品失败:', error);
+      wx.showToast({
+        title: (error as Error).message || '发布失败',
+        icon: 'error'
+      });
+    } finally {
+      this.setData({
+        isPublishing: false
+      });
+    }
   }
 }); 
