@@ -34,16 +34,20 @@
       </block>
     </view>
     
-    <!-- Generate Button -->
-    <t-button 
-      t-class="generate-button" 
-      theme="primary" 
-      size="large" 
-      loading="{{isGenerating}}" 
-      disabled="{{!promptText || isGenerating}}" 
-      bind:tap="generateImage">
-      生成图片
-    </t-button>
+  </view>
+
+  <!-- Image Size Section -->
+  <view class="section">
+    <view class="section-title">图片尺寸</view>
+    <t-radio-group value="{{selectedSize}}" bind:change="onSizeChange">
+      <block wx:for="{{sizeOptions}}" wx:key="value">
+        <t-radio 
+          class="size-option" 
+          value="{{item.value}}" 
+          label="{{item.label}}" 
+          placement="right" />
+      </block>
+    </t-radio-group>
   </view>
   
   <!-- Negative Prompt Section -->
@@ -62,6 +66,36 @@
       value="{{negativePrompt}}"
       bind:change="onNegativePromptChange"
     />
+  </view>
+
+  <!-- Generation Progress -->
+  <view class="section" wx:if="{{isGenerating}}">
+    <view class="progress-container">
+      <t-loading theme="dots" size="40rpx" />
+      <text class="progress-text">{{generationProgress}}</text>
+    </view>
+  </view>
+
+  <!-- Action Buttons -->
+  <view class="action-buttons">
+    <t-button 
+      t-class="clear-button" 
+      theme="light" 
+      size="large" 
+      disabled="{{isGenerating}}"
+      bind:tap="clearInput">
+      清空
+    </t-button>
+    
+    <t-button 
+      t-class="generate-button" 
+      theme="primary" 
+      size="large" 
+      loading="{{isGenerating}}" 
+      disabled="{{!promptText || isGenerating}}" 
+      bind:tap="generateImage">
+      {{isGenerating ? '生成中...' : '生成图片'}}
+    </t-button>
   </view>
 </view>
 

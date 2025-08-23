@@ -54,7 +54,46 @@
   margin-right: 0 !important;
 }
 
+/* Size options */
+.size-option {
+  margin-bottom: 16rpx;
+}
+
+/* Progress container */
+.progress-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40rpx 0;
+  background-color: #f8f9ff;
+  border-radius: 16rpx;
+  border: 2rpx solid #e0e6ff;
+}
+
+.progress-text {
+  margin-top: 16rpx;
+  font-size: 28rpx;
+  color: #0052d9;
+  text-align: center;
+}
+
+/* Action buttons */
+.action-buttons {
+  display: flex;
+  gap: 24rpx;
+  margin-top: 48rpx;
+  padding: 0 0 32rpx 0;
+}
+
+.clear-button {
+  flex: 1 !important;
+  border: 2rpx solid #e0e6ff !important;
+  color: #666 !important;
+}
+
 .generate-button {
-  width: 100% !important;
-  margin-bottom: 16rpx !important;
+  flex: 2 !important;
+  background: linear-gradient(135deg, #0052d9 0%, #0066ff 100%) !important;
+  border: none !important;
+  font-weight: 500 !important;
 } 

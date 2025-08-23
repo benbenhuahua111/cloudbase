@@ -9,9 +9,80 @@
 
 .loading-container {
   display: flex;
+  flex-direction: column;
   justify-content: center;
   align-items: center;
-  height: 80vh;
+  height: 60vh;
+  text-align: center;
+}
+
+.loading-text {
+  margin-top: 32rpx;
+  font-size: 32rpx;
+  color: #333;
+  font-weight: 500;
+}
+
+.loading-tip {
+  margin-top: 16rpx;
+  font-size: 24rpx;
+  color: #888;
+}
+
+.refresh-button {
+  margin-top: 48rpx !important;
+}
+
+/* Status card */
+.status-card {
+  width: 100%;
+  background-color: #fff;
+  border-radius: 16rpx;
+  padding: 32rpx;
+  margin-bottom: 32rpx;
+  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.05);
+}
+
+.status-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16rpx;
+}
+
+.status-row:last-child {
+  margin-bottom: 0;
+}
+
+.status-label {
+  font-size: 28rpx;
+  color: #666;
+}
+
+.status-value {
+  font-size: 28rpx;
+  font-weight: 500;
+}
+
+.status-value.success {
+  color: #00a870;
+}
+
+.status-value.error {
+  color: #e34d59;
+}
+
+.status-value.info {
+  color: #0052d9;
+}
+
+/* Failed container */
+.failed-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 400rpx;
+  margin-bottom: 32rpx;
 }
 
 .image-preview {
@@ -54,15 +125,25 @@
   line-height: 1.5;
 }
 
+.prompt-text.optimized {
+  background-color: #f0f9ff;
+  padding: 16rpx;
+  border-radius: 8rpx;
+  margin-top: 8rpx;
+  border-left: 4rpx solid #0052d9;
+}
+
 .action-buttons {
   display: flex;
   width: 100%;
-  gap: 24rpx;
+  gap: 16rpx;
   margin-bottom: 24rpx;
+  flex-wrap: wrap;
 }
 
 .action-button {
   flex: 1 !important;
+  min-width: 200rpx;
 }
 
 .retry-button {

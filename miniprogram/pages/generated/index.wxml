@@ -3,14 +3,47 @@
   <!-- Loading state when image is being processed -->
   <block wx:if="{{isLoading}}">
     <view class="loading-container">
-      <t-loading theme="circular" size="80rpx" text="图片生成中..." loading />
+      <t-loading theme="circular" size="80rpx" />
+      <view class="loading-text">
+        {{statusMessage || '图片生成中...'}}
+      </view>
+      <view class="loading-tip">
+        这可能需要30-60秒，请耐心等待
+      </view>
+      
+      <!-- 手动刷新按钮 -->
+      <t-button 
+        theme="light" 
+        size="small" 
+        t-class="refresh-button"
+        bind:tap="refreshTask">
+        刷新状态
+      </t-button>
     </view>
   </block>
   
-  <!-- Content when image is ready -->
+  <!-- Content when image is ready or failed -->
   <block wx:else>
+    <!-- Task status info -->
+    <view class="status-card" wx:if="{{taskId}}">
+      <view class="status-row">
+        <text class="status-label">状态:</text>
+        <text class="status-value {{taskStatus === 'SUCCEEDED' ? 'success' : taskStatus === 'FAILED' ? 'error' : 'info'}}">
+          {{statusMessage}}
+        </text>
+      </view>
+      <view class="status-row" wx:if="{{submitTime}}">
+        <text class="status-label">提交时间:</text>
+        <text class="status-value">{{submitTime}}</text>
+      </view>
+      <view class="status-row" wx:if="{{endTime}}">
+        <text class="status-label">完成时间:</text>
+        <text class="status-value">{{endTime}}</text>
+      </view>
+    </view>
+
     <!-- Image preview -->
-    <view class="image-preview">
+    <view class="image-preview" wx:if="{{generatedImage}}">
       <image 
         src="{{generatedImage}}" 
         mode="aspectFit" 
@@ -18,10 +51,24 @@
         bind:tap="previewImage" />
     </view>
     
+    <!-- Failed state -->
+    <view class="failed-container" wx:elif="{{taskStatus === 'FAILED'}}">
+      <t-empty 
+        icon="error-circle" 
+        description="图片生成失败，请重试" />
+    </view>
+    
     <!-- Prompt display -->
     <view class="prompt-card">
-      <view class="prompt-label">提示词</view>
+      <view class="prompt-label">原始提示词</view>
       <view class="prompt-text">{{promptText}}</view>
+      
+      <view class="prompt-label" wx:if="{{actualPrompt && actualPrompt !== promptText}}">
+        优化后提示词
+      </view>
+      <view class="prompt-text optimized" wx:if="{{actualPrompt && actualPrompt !== promptText}}">
+        {{actualPrompt}}
+      </view>
     </view>
     
     <!-- Action buttons -->
@@ -29,22 +76,34 @@
       <t-button 
         theme="light" 
         size="large" 
-        t-class="action-button retry-button" 
+        t-class="action-button" 
         bind:tap="handleRetry">
+        返回创作
+      </t-button>
+      
+      <t-button 
+        theme="default" 
+        size="large" 
+        t-class="action-button" 
+        loading="{{isRegenerating}}"
+        disabled="{{!taskId}}"
+        bind:tap="handleRegenerate">
         重新生成
       </t-button>
       
       <t-button 
         theme="primary" 
         size="large" 
-        t-class="action-button publish-button" 
-        loading="{{isPublishing}}"
-        bind:tap="handlePublish">
-        发布
+        t-class="action-button" 
+        disabled="{{!generatedImage}}"
+        bind:tap="saveImage">
+        保存图片
       </t-button>
     </view>
     
-    <view class="tip-text">提示：发布后将显示在首页画廊中</view>
+    <view class="tip-text">
+      提示：长按图片可以保存到相册
+    </view>
   </block>
 </view>
 
