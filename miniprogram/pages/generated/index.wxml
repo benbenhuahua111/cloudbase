@@ -1,121 +1,66 @@
-<!-- Generated image page -->
 <view class="container">
-  <!-- Loading state when image is being processed -->
-  <block wx:if="{{isLoading}}">
-    <view class="loading-container">
-      <t-loading theme="circular" size="80rpx" />
-      <view class="loading-text">
-        {{statusMessage || '图片生成中...'}}
-      </view>
-      <view class="loading-tip">
-        这可能需要30-60秒，请耐心等待
-      </view>
-      
-      <!-- 手动刷新按钮 -->
-      <t-button 
-        theme="light" 
-        size="small" 
-        t-class="refresh-button"
-        bind:tap="refreshTask">
-        刷新状态
-      </t-button>
-    </view>
-  </block>
-  
-  <!-- Content when image is ready or failed -->
+  <view wx:if="{{isLoading}}" class="loading-container">
+    <t-loading theme="circular" size="80rpx" />
+    <view class="loading-text">{{statusMessage}}</view>
+    <view class="loading-tip">本轮已查询 {{attempts}} / {{maxQueries}} 次</view>
+    <view class="loading-tip">暂停只会停止查询，不会取消云端生成。</view>
+    <t-button theme="light" size="small" t-class="refresh-button" bind:tap="pauseTask">暂停查询</t-button>
+  </view>
+
   <block wx:else>
-    <!-- Task status info -->
-    <view class="status-card" wx:if="{{taskId}}">
+    <view class="status-card">
       <view class="status-row">
-        <text class="status-label">状态:</text>
-        <text class="status-value {{taskStatus === 'SUCCEEDED' ? 'success' : taskStatus === 'FAILED' ? 'error' : 'info'}}">
-          {{statusMessage}}
-        </text>
+        <text class="status-label">状态</text>
+        <text class="status-value {{imageReady ? 'success' : (taskStatus === 'FAILED' ? 'error' : 'info')}}">{{statusMessage}}</text>
       </view>
       <view class="status-row" wx:if="{{submitTime}}">
-        <text class="status-label">提交时间:</text>
+        <text class="status-label">提交时间</text>
         <text class="status-value">{{submitTime}}</text>
       </view>
       <view class="status-row" wx:if="{{endTime}}">
-        <text class="status-label">完成时间:</text>
+        <text class="status-label">完成时间</text>
         <text class="status-value">{{endTime}}</text>
       </view>
+      <view class="status-row" wx:if="{{taskId}}">
+        <text class="status-label">创作尺寸</text>
+        <text class="status-value">{{selectedSize}}</text>
+      </view>
+    </view>
+    <view class="image-preview" wx:if="{{generatedImage}}">
+      <image src="{{generatedImage}}" data-task="{{taskId}}" mode="aspectFit"
+        show-menu-by-longpress="{{true}}" bind:tap="previewImage"
+        bind:load="imageLoaded" bind:error="imageFailed" />
+    </view>
+    <view class="failed-container" wx:elif="{{!canResume}}">
+      <t-empty icon="error-circle" description="{{taskStatus === 'CANCELED' ? '任务已取消' : '没有可展示的图片'}}" />
     </view>
 
-    <!-- Image preview -->
-    <view class="image-preview" wx:if="{{generatedImage}}">
-      <image 
-        src="{{generatedImage}}" 
-        mode="aspectFit" 
-        show-menu-by-longpress="{{true}}" 
-        bind:tap="previewImage" />
-    </view>
-    
-    <!-- Failed state -->
-    <view class="failed-container" wx:elif="{{taskStatus === 'FAILED'}}">
-      <t-empty 
-        icon="error-circle" 
-        description="图片生成失败，请重试" />
-    </view>
-    
-    <!-- Prompt display -->
-    <view class="prompt-card">
+    <view class="prompt-card" wx:if="{{promptText || actualPrompt}}">
       <view class="prompt-label">原始提示词</view>
       <view class="prompt-text">{{promptText}}</view>
-      
-      <view class="prompt-label" wx:if="{{actualPrompt && actualPrompt !== promptText}}">
-        优化后提示词
-      </view>
-      <view class="prompt-text optimized" wx:if="{{actualPrompt && actualPrompt !== promptText}}">
-        {{actualPrompt}}
-      </view>
+      <block wx:if="{{actualPrompt && actualPrompt !== promptText}}">
+        <view class="prompt-label">优化后提示词</view>
+        <view class="prompt-text optimized">{{actualPrompt}}</view>
+      </block>
     </view>
-    
-    <!-- Action buttons -->
+
     <view class="action-buttons">
-      <t-button 
-        theme="light" 
-        size="medium" 
-        t-class="action-button" 
-        bind:tap="handleRetry">
-        返回创作
-      </t-button>
-      
-      <t-button 
-        theme="default" 
-        size="medium" 
-        t-class="action-button" 
-        loading="{{isRegenerating}}"
-        disabled="{{!taskId}}"
-        bind:tap="handleRegenerate">
-        重新生成
-      </t-button>
-      
-      <t-button 
-        theme="success" 
-        size="medium" 
-        t-class="action-button publish-button" 
-        loading="{{isPublishing}}"
-        disabled="{{!generatedImage || isPublishing}}"
-        bind:tap="handlePublish">
-        {{isPublishing ? '发布中...' : '发布作品'}}
-      </t-button>
-      
-      <t-button 
-        theme="primary" 
-        size="medium" 
-        t-class="action-button" 
-        disabled="{{!generatedImage}}"
-        bind:tap="saveImage">
-        保存图片
-      </t-button>
+      <t-button theme="light" size="medium" t-class="action-button" bind:tap="handleRetry">返回创作</t-button>
+      <t-button wx:if="{{canResume}}" theme="primary" size="medium" t-class="action-button"
+        bind:tap="refreshTask">继续查询</t-button>
+      <t-button wx:elif="{{taskId}}" theme="default" size="medium" t-class="action-button"
+        loading="{{isRegenerating}}" disabled="{{isRegenerating || isPublishing || isSaving}}"
+        bind:tap="handleRegenerate">重新生成</t-button>
+      <block wx:if="{{imageReady}}">
+        <t-button theme="success" size="medium" t-class="action-button publish-button"
+          loading="{{isPublishing}}" disabled="{{isPublishing || isRegenerating}}"
+          bind:tap="handlePublish">{{isPublishing ? '发布中…' : '发布作品'}}</t-button>
+        <t-button theme="primary" size="medium" t-class="action-button"
+          loading="{{isSaving}}" disabled="{{isSaving || isRegenerating}}"
+          bind:tap="saveImage">保存图片</t-button>
+      </block>
     </view>
-    
-    <view class="tip-text">
-      提示：长按图片可以保存到相册
-    </view>
+    <view class="tip-text" wx:if="{{canResume}}">继续查询只查看原任务，不会再次提交生成。</view>
+    <view class="tip-text" wx:elif="{{taskId}}">重新生成会创建新任务，可能消耗额度。</view>
   </block>
 </view>
-
-<!-- Toast component -->
-<t-toast id="t-toast" /> 

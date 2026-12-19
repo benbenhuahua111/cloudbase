@@ -7,7 +7,7 @@
     <t-textarea
       class="prompt-textarea"
       placeholder="试试描述：主角 + 在哪里 + 做什么 + 像什么风格？"
-      maxlength="1000"
+      maxlength="800"
       indicator
       disableDefaultPadding="{{true}}"
       value="{{promptText}}"
@@ -84,7 +84,7 @@
       size="large" 
       disabled="{{isGenerating}}"
       bind:tap="clearInput">
-      清空
+      {{pendingUrl ? "放弃查看" : "清空"}}
     </t-button>
     
     <t-button 
@@ -92,9 +92,9 @@
       theme="primary" 
       size="large" 
       loading="{{isGenerating}}" 
-      disabled="{{!promptText || isGenerating}}" 
+      disabled="{{!(promptText || pendingUrl) || isGenerating}}"
       bind:tap="generateImage">
-      {{isGenerating ? '生成中...' : '生成图片'}}
+      {{isGenerating ? '提交中…' : (pendingUrl ? '查看已有任务' : '生成图片')}}
     </t-button>
   </view>
 </view>
