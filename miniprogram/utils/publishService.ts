@@ -1,3 +1,5 @@
+import { downloadImage } from './downloadImage';
+
 // 发布服务工具类
 class PublishService {
   private static instance: PublishService;
@@ -48,7 +50,11 @@ class PublishService {
 
       wx.hideLoading();
 
-      if (result.result?.success) {
+      const response = result.result;
+      if (!response || typeof response !== 'object') {
+        return { success: false, message: '云函数未返回有效数据' };
+      }
+      if (response.success) {
         wx.showToast({
           title: '发布成功',
           icon: 'success'
@@ -56,16 +62,16 @@ class PublishService {
         return {
           success: true,
           message: '发布成功',
-          data: result.result.data
+          data: response.data
         };
       } else {
         wx.showToast({
-          title: result.result?.message || '发布失败',
+          title: response.message || '发布失败',
           icon: 'error'
         });
         return {
           success: false,
-          message: result.result?.message || '发布失败'
+          message: response.message || '发布失败'
         };
       }
 
@@ -109,15 +115,19 @@ class PublishService {
         }
       });
 
-      if (result.result?.success) {
+      const response = result.result;
+      if (!response || typeof response !== 'object') {
+        return { success: false, message: '云函数未返回有效数据' };
+      }
+      if (response.success) {
         return {
           success: true,
-          data: result.result.data
+          data: response.data
         };
       } else {
         return {
           success: false,
-          message: result.result?.message || '获取作品列表失败'
+          message: response.message || '获取作品列表失败'
         };
       }
 
@@ -154,7 +164,11 @@ class PublishService {
 
       wx.hideLoading();
 
-      if (result.result?.success) {
+      const response = result.result;
+      if (!response || typeof response !== 'object') {
+        return { success: false, message: '云函数未返回有效数据' };
+      }
+      if (response.success) {
         wx.showToast({
           title: '删除成功',
           icon: 'success'
@@ -165,12 +179,12 @@ class PublishService {
         };
       } else {
         wx.showToast({
-          title: result.result?.message || '删除失败',
+          title: response.message || '删除失败',
           icon: 'error'
         });
         return {
           success: false,
-          message: result.result?.message || '删除失败'
+          message: response.message || '删除失败'
         };
       }
 
@@ -241,13 +255,11 @@ class PublishService {
       const tempFileURL = tempUrlResult.fileList[0].tempFileURL;
 
       // 下载图片
-      const downloadResult = await wx.downloadFile({
-        url: tempFileURL
-      });
+      const filePath = await downloadImage(tempFileURL);
 
       // 保存到相册
       await wx.saveImageToPhotosAlbum({
-        filePath: downloadResult.tempFilePath
+        filePath
       });
 
       wx.hideLoading();

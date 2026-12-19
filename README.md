@@ -1,14 +1,22 @@
-# 小程序项目
+# AI 画廊 · 微信小程序
 
-基于微信小程序云开发的AI图片生成应用。
+输入描述，选择画幅，提交文生图任务。结果页可以暂停查询、恢复进度，并在图片加载后保存或确认发布。个人画廊和首页的来源不同，首页当前使用示例数据。
 
-## 🚀 功能特性
+[查看任务流程、回归结果与真机验收步骤](docs/generation-check.md)
 
-- ✅ 微信登录注册
-- ✅ 用户资料管理
-- ✅ 头像上传到云存储
-- ✅ 个人画廊展示
-- 🔄 AI图片生成（开发中）
+## 先在本地验证
+
+使用 Node.js 24 和 npm，在独立检出的项目根目录执行以下命令。仓库历史中包含生成的依赖目录，安装时会重新构建这些本地依赖。
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+npm run typecheck
+npm test
+```
+
+25 项页面用例模拟微信接口和云函数响应。另有 4 项用例实际运行文生图与发布云函数的入口，在内存中模拟模型接口、数据库和文件存储。两组测试均无需密钥，不会发送图片、消耗生成额度或写入相册。
+
+真实发布会将图片、描述和优化后的提示词标为公开，并关联昵称和头像。仅需自用时可选择保存图片。
 
 ## 📦 技术栈
 
@@ -21,39 +29,19 @@
 ## 🛠️ 开发环境配置
 
 ### 1. 克隆项目
+
 ```bash
 git clone https://github.com/benbenhuahua111/cloudbase.git
 cd cloudbase
 ```
 
-### 2. 安装依赖
-```bash
-npm install
-```
+### 2. 准备开发环境
 
-### 3. 配置环境变量
-```bash
-# 复制环境配置模板
-cp .env.example .env
-
-# 编辑 .env 文件，填入你的配置
-```
-
-### 4. 云开发配置
-1. 在微信开发者工具中打开项目
-2. 开通云开发，获得环境ID
-3. 更新 `miniprogram/app.ts` 中的环境ID
-
-### 5. 上传云函数
-在微信开发者工具中：
-- 右键 `cloudfunctions/login` → 上传并部署
-- 右键 `cloudfunctions/userManager` → 上传并部署  
-- 右键 `cloudfunctions/fileManager` → 上传并部署
-
-### 6. 创建数据库集合
-在云开发控制台创建以下集合：
-- `users` - 用户信息
-- `userImages` - 用户图片
+1. 完成上面的本地验证。用微信开发者工具导入项目根目录，在测试环境确认小程序 AppID、云开发环境和 npm 构建结果。
+2. 客户端初始化配置位于 `miniprogram/app.ts`。不要把密钥放进小程序或 Git。单纯复制根目录的环境变量模板不会自动配置云函数。
+3. 在测试云环境准备 `users`、`imageTasks` 和 `images` 集合，分别存储用户、生成任务和发布作品。
+4. 云端联调涉及 `login`、`userManager`、`fileManager`、`text2image`、`publishWork` 五个云函数及各自依赖。出图服务从 `text2image` 的云端环境读取 `DASHSCOPE_API_KEY`。
+5. 真实模型请求可能消耗额度。登录、模型响应、相册与发布须另做联调，不能用本地测试代替。
 
 ## 📁 项目结构
 
@@ -70,17 +58,13 @@ cp .env.example .env
 ├── cloudfunctions/          # 云函数
 │   ├── login/              # 登录函数
 │   ├── userManager/        # 用户管理
-│   └── fileManager/        # 文件管理
+│   ├── fileManager/        # 文件管理
+│   ├── text2image/         # 创建和查询图片任务
+│   └── publishWork/        # 发布作品与个人画廊
+├── tests/                   # 页面流程回归测试
 ├── .env.example            # 环境配置模板
 └── .gitignore             # Git忽略文件
 ```
-
-## 🔐 环境变量说明
-
-| 变量名 | 说明 | 示例 |
-|--------|------|------|
-| `CLOUD_ENV_ID` | 云开发环境ID | `test-3gij6eyo22d71d5a` |
-| `WECHAT_APPID` | 微信小程序AppID | `wx9e613754e1dbd216` |
 
 ## 📝 开发说明
 
@@ -90,7 +74,7 @@ cp .env.example .env
 3. 调用 `login` 云函数获取 openid
 4. 调用 `userManager` 云函数注册/更新用户信息
 
-### 头像上传流程  
+### 头像上传流程
 1. 用户选择图片
 2. 上传到云存储 `/avatars/{userId}.jpg`
 3. 调用 `fileManager` 云函数更新用户头像URL

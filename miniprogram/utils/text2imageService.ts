@@ -5,7 +5,7 @@ interface CreateTaskParams {
   size?: string;
 }
 
-interface TaskResult {
+export interface TaskResult {
   success: boolean;
   taskId?: string;
   status?: string;
@@ -16,17 +16,6 @@ interface TaskResult {
   endTime?: string;
   message?: string;
   error?: any;
-}
-
-interface ImageTask {
-  taskId: string;
-  prompt: string;
-  negativePrompt?: string;
-  size: string;
-  status: string;
-  imageUrl?: string;
-  createTime: any;
-  updateTime: any;
 }
 
 class Text2ImageService {
@@ -51,7 +40,7 @@ class Text2ImageService {
         };
       }
 
-      if (prompt.length > 800) {
+      if (prompt.trim().length > 800) {
         return {
           success: false,
           message: '提示词不能超过800个字符'
@@ -137,34 +126,6 @@ class Text2ImageService {
     }
   }
 
-  // 轮询查询任务状态，直到完成或失败
-  async pollTaskResult(taskId: string, maxAttempts: number = 30, interval: number = 2000): Promise<TaskResult> {
-    let attempts = 0;
-    
-    while (attempts < maxAttempts) {
-      const result = await this.queryTask(taskId);
-      
-      if (!result.success) {
-        return result;
-      }
-
-      // 任务完成或失败，返回结果
-      if (result.status === 'SUCCEEDED' || result.status === 'FAILED' || result.status === 'CANCELED') {
-        return result;
-      }
-
-      // 等待一段时间后继续查询
-      await this.sleep(interval);
-      attempts++;
-    }
-
-    // 超时返回
-    return {
-      success: false,
-      message: '查询超时，任务可能仍在处理中'
-    };
-  }
-
   // 获取任务状态描述
   getStatusDescription(status: string): string {
     const statusMap: { [key: string]: string } = {
@@ -199,11 +160,6 @@ class Text2ImageService {
   // 检查任务是否成功
   isTaskSucceeded(status: string): boolean {
     return status === 'SUCCEEDED';
-  }
-
-  // 工具方法：延时
-  private sleep(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms));
   }
 
   // 验证图片尺寸
